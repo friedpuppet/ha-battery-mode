@@ -31,6 +31,11 @@ from .const import (
     POWER_MAX,
     POWER_MIN,
     POWER_STEP,
+    RESERVE_MAX,
+    RESERVE_MIN,
+    RESERVE_STEP,
+    snap_power,
+    snap_reserve,
 )
 from .registers import slot_layout
 
@@ -52,7 +57,7 @@ def _number(minimum: float, maximum: float, unit: str, step: float = 1) -> selec
 
 class BatteryModeConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
-    MINOR_VERSION = 2  # 2: charge powers (W) instead of currents (A)
+    MINOR_VERSION = 3  # 2: charge powers (W) instead of currents (A); 3: 500 W / 10 % steps
 
     def __init__(self) -> None:
         self._device_id: str | None = None
@@ -122,11 +127,16 @@ class BatteryModeOptionsFlow(OptionsFlow):
             except ValueError:
                 errors["base"] = "bad_night_window"
             else:
-                return self.async_create_entry(data=user_input)
+                # the dashboard lists only have whole steps
+                data = dict(user_input)
+                data[CONF_NORMAL_POWER] = snap_power(data[CONF_NORMAL_POWER])
+                data[CONF_FAST_POWER] = snap_power(data[CONF_FAST_POWER])
+                data[CONF_RESERVE] = snap_reserve(data[CONF_RESERVE])
+                return self.async_create_entry(data=data)
         current = {**DEFAULTS, **self.config_entry.options, **(user_input or {})}
         schema = vol.Schema(
             {
-                vol.Required(CONF_RESERVE, default=current[CONF_RESERVE]): _number(5, 100, "%"),
+                vol.Required(CONF_RESERVE, default=current[CONF_RESERVE]): _number(RESERVE_MIN, RESERVE_MAX, "%", RESERVE_STEP),
                 vol.Required(CONF_NIGHT_START, default=current[CONF_NIGHT_START]): selector.TimeSelector(),
                 vol.Required(CONF_NIGHT_END, default=current[CONF_NIGHT_END]): selector.TimeSelector(),
                 vol.Required(CONF_NORMAL_POWER, default=current[CONF_NORMAL_POWER]): _number(

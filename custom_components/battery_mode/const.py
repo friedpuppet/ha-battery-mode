@@ -27,8 +27,8 @@ DEFAULTS: Final = {
     CONF_RESERVE: 30,
     CONF_NIGHT_START: "23:00",
     CONF_NIGHT_END: "07:00",
-    CONF_NORMAL_POWER: 2050,  # ≈ 40 A
-    CONF_FAST_POWER: 3050,  # ≈ 60 A
+    CONF_NORMAL_POWER: 2000,  # ≈ 39 A
+    CONF_FAST_POWER: 3000,  # ≈ 59 A
     CONF_PEAK_LIMIT: 5000,
     CONF_FLOOR: 5,
     CONF_FULL_SOC: 99,  # Deye sits at 99 % on float for days
@@ -78,9 +78,13 @@ RESTORE_SHUTDOWN_MARGIN: Final = 5  # %
 # nominal voltage (16S LFP), so a voltage change doesn't cost a register write. Near full (~55 V) the
 # real power is ~7 % above the set one.
 NOMINAL_VOLTAGE: Final = 51.2  # V
+# The dashboard picks them from a list: powers in 500 W steps, the reserve in 10 % steps
 POWER_MIN: Final = 500  # W
 POWER_MAX: Final = 6000  # W, the inverter's rating
-POWER_STEP: Final = 50  # W
+POWER_STEP: Final = 500  # W
+RESERVE_MIN: Final = 10  # %
+RESERVE_MAX: Final = 100  # %
+RESERVE_STEP: Final = 10  # %
 # Options before 0.2.0 (minor version 1) held currents
 OLD_NORMAL_CURRENT: Final = "normal_current"
 OLD_FAST_CURRENT: Final = "fast_current"
@@ -99,6 +103,19 @@ def power_to_current(power: float) -> int:
     return round(power / NOMINAL_VOLTAGE)
 
 
+def snap(value: float, step: int, minimum: int, maximum: int) -> int:
+    """Round to the nearest step, within the range (options from before the lists)."""
+    return int(min(maximum, max(minimum, round(value / step) * step)))
+
+
+def snap_power(power: float) -> int:
+    return snap(power, POWER_STEP, POWER_MIN, POWER_MAX)
+
+
+def snap_reserve(reserve: float) -> int:
+    return snap(reserve, RESERVE_STEP, RESERVE_MIN, RESERVE_MAX)
+
+
 def current_to_power(current: float) -> int:
-    """A → W, rounded to the power step (the 0.2.0 migration)."""
-    return round(current * NOMINAL_VOLTAGE / POWER_STEP) * POWER_STEP
+    """A → W on the power list (the 1.1 migration)."""
+    return snap_power(current * NOMINAL_VOLTAGE)

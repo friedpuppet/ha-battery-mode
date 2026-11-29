@@ -65,7 +65,7 @@ async def test_full_cycle(hass: HomeAssistant, deye: FakeDeye, freezer: FrozenDa
     assert hass.states.get(TRAINING).state == "charge"
     assert hass.states.get(ACTUAL).state == "training_charge"
     assert slots(deye) == [100] * 6
-    assert deye.registers[REG_GRID_CHARGE_CURRENT] == 60
+    assert deye.registers[REG_GRID_CHARGE_CURRENT] == 59
     assert deye.registers[REG_SHUTDOWN_SOC] == 5  # still at the floor: 5 % with 20 % would black out at once
     assert deye.registers[REG_LOW_SOC] == 35  # back at once: it only stops discharge with grid
     assert hass.states.get(ACTUAL).attributes["restore_shutdown_soc"] == 20

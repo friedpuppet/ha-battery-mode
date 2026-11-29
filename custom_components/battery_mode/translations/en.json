@@ -65,17 +65,6 @@
         "name": "Cancel training"
       }
     },
-    "number": {
-      "normal_power": {
-        "name": "Charging power"
-      },
-      "fast_power": {
-        "name": "Fast charging power"
-      },
-      "reserve": {
-        "name": "Day reserve"
-      }
-    },
     "select": {
       "mode": {
         "name": "Mode",
@@ -84,6 +73,15 @@
           "night": "Night charging",
           "training": "Training"
         }
+      },
+      "normal_power": {
+        "name": "Charging power"
+      },
+      "fast_power": {
+        "name": "Fast charging power"
+      },
+      "reserve": {
+        "name": "Day reserve"
       }
     },
     "sensor": {

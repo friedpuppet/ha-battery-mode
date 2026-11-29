@@ -11,8 +11,8 @@ Personal project, installed as a HACS / Marketplace custom repository.
 
 | Mode | TOU slots | Charge current | Notes |
 |---|---|---|---|
-| **Max charge** | all six: SOC 100 %, grid charge | normal (2050 W ≈ 40 A) | Battery held full whenever there is grid. |
-| **Night charging** | night: SOC 100 %, grid charge; day: SOC = reserve (30 %), grid charge | fast (3050 W ≈ 60 A) | Day runs from the battery down to the reserve, then from the grid. Deye never goes below Low Batt with grid, so a reserve under Low Batt is really Low Batt. |
+| **Max charge** | all six: SOC 100 %, grid charge | normal (2000 W ≈ 39 A) | Battery held full whenever there is grid. |
+| **Night charging** | night: SOC 100 %, grid charge; day: SOC = reserve (30 %), grid charge | fast (3000 W ≈ 59 A) | Day runs from the battery down to the reserve, then from the grid. Deye never goes below Low Batt with grid, so a reserve under Low Batt is really Low Batt. |
 | **Training** | drain: all SOC = floor (5 %), no grid charge; then Max charge slots | fast | One cycle: shutdown SOC and Low Batt lowered to the floor, discharge with grid present, charge to full, measured Ah/kWh, settings restored, back to the previous mode. |
 
 Plus **Charge to 100 % now** (`switch`): Max-charge slots at the fast current until full, then back to
@@ -38,8 +38,9 @@ Six slots: two over the night window (23:00–07:00 by default), four over the d
   discharged (≤ 50 W) for 5 minutes at any SOC while the drain profile is in place (`stall`: Deye's
   shutdown voltage, a BMS discharge limit or its own SOC clamp stopped it).
 - `switch` **Charge to 100 % now**.
-- `number` **Charging power** / **Fast charging power** (W, attribute `current` in A) and **Day reserve** (%):
-  the same entry options as in the options flow, for the dashboard; a change is written at once.
+- `select` **Charging power** / **Fast charging power** (500–6000 W in 500 W steps, attribute `current` in A) and
+  **Day reserve** (10–100 % in 10 % steps): the same entry options as in the options flow (which rounds to these
+  steps), as lists for the dashboard; a change is written at once.
   Deye limits the charge current on the battery side, so a power becomes `round(W / 51.2 V)` A, written once
   (no rewrites as the voltage moves); near full (~55 V) the real power is ~7 % higher. Grid import is the
   charge plus the flat's load, capped by the peak-shaving limit.

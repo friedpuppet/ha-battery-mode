@@ -43,7 +43,11 @@ async def test_startup_reads_and_writes_nothing(hass: HomeAssistant, deye: FakeD
     # the live slot times (01:00, 05:00, …) aren't the integration's layout yet
     state = hass.states.get(ACTUAL)
     assert state.state == "manual"
-    assert set(state.attributes["diff"]) == {f"slot_time_{i}" for i in range(1, 7)}
+    # nor the current: 2000 W is 39 A, the inverter has 40
+    assert set(state.attributes["diff"]) == {f"slot_time_{i}" for i in range(1, 7)} | {
+        "grid_charge_current",
+        "max_charge_current",
+    }
     assert deye.written() == set()
 
 
@@ -51,7 +55,7 @@ async def test_apply_max_then_actual_max(hass: HomeAssistant, deye: FakeDeye) ->
     set_battery(hass, 99)
     await setup_entry(hass)
     await press(hass, APPLY)
-    assert deye.written() == {REG_SLOT_TIME + i for i in range(6)}
+    assert deye.written() == {REG_SLOT_TIME + i for i in range(6)} | {0xD2, REG_GRID_CHARGE_CURRENT}
     assert [deye.registers[REG_SLOT_TIME + i] for i in range(6)] == [300, 700, 1100, 1500, 1900, 2300]
     assert hass.states.get(ACTUAL).state == "max"
 
@@ -61,13 +65,13 @@ async def test_night_mode(hass: HomeAssistant, deye: FakeDeye) -> None:
     await setup_entry(hass)
     await select(hass, "night")
     assert [deye.registers[REG_SLOT_SOC + i] for i in range(6)] == [100, 30, 30, 30, 30, 100]
-    assert deye.registers[REG_GRID_CHARGE_CURRENT] == 60
-    assert deye.registers[0xD2] == 60
+    assert deye.registers[REG_GRID_CHARGE_CURRENT] == 59
+    assert deye.registers[0xD2] == 59
     assert hass.states.get(ACTUAL).state == "night"
     assert hass.states.get(MODE).state == "night"
     attrs = hass.states.get(ACTUAL).attributes
     assert attrs["slots"][1] == {"time": "07:00", "soc": 30, "grid": True}
-    assert attrs["grid_charge_current"] == 60
+    assert attrs["grid_charge_current"] == 59
     assert attrs["peak_limit"] == 5000 and attrs["peak_shaving"] is True
 
 
