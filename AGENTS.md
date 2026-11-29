@@ -24,7 +24,7 @@ on (Phase 0 tests, register quirks): `../deye-inverter/battery-modes.md`. README
 ## Decisions (with the user, 2026-11-21)
 
 - Night mode holds a reserve in the day natively (no 30→50 % day recharge at the day tariff).
-- 60 A at night with Deye grid peak shaving at 5000 W (everything goes through the Deye; 25 A input breaker tolerates
+- Fast charge at night (60 A in 2026-11-21; since v0.3.0 the «Швидкий заряд» list, 3000 W ≈ 59 A on 2026-11-29) with Deye grid peak shaving at 5000 W (everything goes through the Deye; 25 A input breaker tolerates
   short overloads; lower it if the breaker trips).
 - Training: one cycle, floor 5 % (0 % since 2026-11-27, the user wants the full usable capacity), back to the previous mode.
 - Charge-now override added (one-shot, ends when full).
