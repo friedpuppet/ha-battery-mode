@@ -35,8 +35,8 @@
           "reserve": "Day reserve in the night mode",
           "night_start": "Night tariff starts",
           "night_end": "Night tariff ends",
-          "normal_current": "Grid charging current (Max mode)",
-          "fast_current": "Fast charging current (night, charge now, training)",
+          "normal_power": "Grid charging power (Max mode)",
+          "fast_power": "Fast charging power (night, charge now, training)",
           "peak_limit": "Grid peak shaving limit",
           "floor": "Training: discharge down to",
           "full_soc": "Full: charge at least",
@@ -44,6 +44,8 @@
           "full_minutes": "Full: for at least"
         },
         "data_description": {
+          "normal_power": "Battery side; turned into a current at 51.2 V. Grid import is this plus the flat's load, capped by the peak shaving limit.",
+          "fast_power": "Battery side; turned into a current at 51.2 V. Grid import is this plus the flat's load, capped by the peak shaving limit.",
           "peak_limit": "Deye cuts charging (and helps from the battery) to keep grid import under this.",
           "floor": "The inverter's shutdown SOC and Low Batt (its floor with grid) are lowered to this for the training drain and restored after.",
           "full_soc": "Deye often sits at 99 % on float."
@@ -55,6 +57,25 @@
     }
   },
   "entity": {
+    "button": {
+      "apply": {
+        "name": "Apply mode again"
+      },
+      "cancel_training": {
+        "name": "Cancel training"
+      }
+    },
+    "number": {
+      "normal_power": {
+        "name": "Charging power"
+      },
+      "fast_power": {
+        "name": "Fast charging power"
+      },
+      "reserve": {
+        "name": "Day reserve"
+      }
+    },
     "select": {
       "mode": {
         "name": "Mode",
@@ -63,19 +84,6 @@
           "night": "Night charging",
           "training": "Training"
         }
-      }
-    },
-    "switch": {
-      "charge_now": {
-        "name": "Charge to 100 % now"
-      }
-    },
-    "button": {
-      "apply": {
-        "name": "Apply mode again"
-      },
-      "cancel_training": {
-        "name": "Cancel training"
       }
     },
     "sensor": {
@@ -100,6 +108,11 @@
           "done": "Done",
           "aborted": "Aborted"
         }
+      }
+    },
+    "switch": {
+      "charge_now": {
+        "name": "Charge to 100 % now"
       }
     }
   }

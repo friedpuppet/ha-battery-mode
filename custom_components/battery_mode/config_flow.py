@@ -13,7 +13,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 from .const import (
     CONF_CURRENT_ENTITY,
     CONF_DEVICE,
-    CONF_FAST_CURRENT,
+    CONF_FAST_POWER,
     CONF_FLOOR,
     CONF_FULL_CURRENT,
     CONF_FULL_MINUTES,
@@ -21,13 +21,16 @@ from .const import (
     CONF_GRID_ENTITY,
     CONF_NIGHT_END,
     CONF_NIGHT_START,
-    CONF_NORMAL_CURRENT,
+    CONF_NORMAL_POWER,
     CONF_PEAK_LIMIT,
     CONF_POWER_ENTITY,
     CONF_RESERVE,
     CONF_SOC_ENTITY,
     DEFAULTS,
     DOMAIN,
+    POWER_MAX,
+    POWER_MIN,
+    POWER_STEP,
 )
 from .registers import slot_layout
 
@@ -49,6 +52,7 @@ def _number(minimum: float, maximum: float, unit: str, step: float = 1) -> selec
 
 class BatteryModeConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    MINOR_VERSION = 2  # 2: charge powers (W) instead of currents (A)
 
     def __init__(self) -> None:
         self._device_id: str | None = None
@@ -125,8 +129,12 @@ class BatteryModeOptionsFlow(OptionsFlow):
                 vol.Required(CONF_RESERVE, default=current[CONF_RESERVE]): _number(5, 100, "%"),
                 vol.Required(CONF_NIGHT_START, default=current[CONF_NIGHT_START]): selector.TimeSelector(),
                 vol.Required(CONF_NIGHT_END, default=current[CONF_NIGHT_END]): selector.TimeSelector(),
-                vol.Required(CONF_NORMAL_CURRENT, default=current[CONF_NORMAL_CURRENT]): _number(0, 240, "A"),
-                vol.Required(CONF_FAST_CURRENT, default=current[CONF_FAST_CURRENT]): _number(0, 240, "A"),
+                vol.Required(CONF_NORMAL_POWER, default=current[CONF_NORMAL_POWER]): _number(
+                    POWER_MIN, POWER_MAX, "W", POWER_STEP
+                ),
+                vol.Required(CONF_FAST_POWER, default=current[CONF_FAST_POWER]): _number(
+                    POWER_MIN, POWER_MAX, "W", POWER_STEP
+                ),
                 vol.Required(CONF_PEAK_LIMIT, default=current[CONF_PEAK_LIMIT]): _number(1000, 22000, "W", 100),
                 vol.Required(CONF_FLOOR, default=current[CONF_FLOOR]): _number(0, 50, "%"),
                 vol.Required(CONF_FULL_SOC, default=current[CONF_FULL_SOC]): _number(90, 100, "%"),

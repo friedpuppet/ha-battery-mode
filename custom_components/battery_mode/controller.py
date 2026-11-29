@@ -18,7 +18,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.event import (
+    async_track_point_in_utc_time,
+    async_track_state_change_event,
+    async_track_time_interval,
+)
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -27,7 +31,7 @@ from .const import (
     CLOCK_MAX_DRIFT,
     CONF_CURRENT_ENTITY,
     CONF_DEVICE,
-    CONF_FAST_CURRENT,
+    CONF_FAST_POWER,
     CONF_FLOOR,
     CONF_FULL_CURRENT,
     CONF_FULL_MINUTES,
@@ -35,7 +39,7 @@ from .const import (
     CONF_GRID_ENTITY,
     CONF_NIGHT_END,
     CONF_NIGHT_START,
-    CONF_NORMAL_CURRENT,
+    CONF_NORMAL_POWER,
     CONF_PEAK_LIMIT,
     CONF_POWER_ENTITY,
     CONF_RESERVE,
@@ -63,6 +67,8 @@ from .const import (
     STALL_MINUTES,
     STALL_POWER,
     STORAGE_VERSION,
+    TRAINING_SHOW_HOURS,
+    power_to_current,
 )
 from .inverter import DeyeClient, InverterError
 from .registers import (
@@ -130,6 +136,7 @@ class Controller:
         self._restoring = False
         self._applying = False
         self._dirty = False
+        self._hide_training: CALLBACK_TYPE | None = None
 
     # ---- settings and inputs -------------------------------------------------------------
 
@@ -143,8 +150,8 @@ class Controller:
             night_end=self.option(CONF_NIGHT_END),
             reserve=int(self.option(CONF_RESERVE)),
             floor=int(self.option(CONF_FLOOR)),
-            normal_current=int(self.option(CONF_NORMAL_CURRENT)),
-            fast_current=int(self.option(CONF_FAST_CURRENT)),
+            normal_current=power_to_current(self.option(CONF_NORMAL_POWER)),
+            fast_current=power_to_current(self.option(CONF_FAST_POWER)),
             peak_limit=int(self.option(CONF_PEAK_LIMIT)),
             slot_power=SLOT_POWER,
         )
@@ -167,6 +174,39 @@ class Controller:
     def visible(self) -> bool:
         """HA sees the inverter (its SOC entity has a value)."""
         return self.soc is not None
+
+    @property
+    def training_phase(self) -> str:
+        """The phase to show: a finished training shows as done / aborted only for a while."""
+        phase = self.training.get("phase", PHASE_IDLE)
+        if phase in (PHASE_DONE, PHASE_ABORTED):
+            hide_at = self._training_hide_at()
+            if hide_at is None or dt_util.utcnow() >= hide_at:
+                return PHASE_IDLE
+        return phase
+
+    def _training_hide_at(self) -> datetime | None:
+        finished = dt_util.parse_datetime(self.training.get("finished") or "")
+        return finished + timedelta(hours=TRAINING_SHOW_HOURS) if finished else None
+
+    @callback
+    def _schedule_training_hide(self) -> None:
+        """Update the entities when a finished training stops being shown."""
+        if self._hide_training:
+            self._hide_training()
+            self._hide_training = None
+        hide_at = self._training_hide_at()
+        if self.training.get("phase") not in (PHASE_DONE, PHASE_ABORTED) or hide_at is None:
+            return
+        if hide_at <= dt_util.utcnow():
+            return
+
+        @callback
+        def hide(_now: datetime) -> None:
+            self._hide_training = None
+            self._notify()
+
+        self._hide_training = async_track_point_in_utc_time(self.hass, hide, hide_at)
 
     def _grid_off(self) -> bool:
         """True only for a definite «off»; unknown/unavailable is not a grid loss."""
@@ -209,11 +249,15 @@ class Controller:
             async_track_time_interval(self.hass, self._on_clock, CLOCK_SYNC),
             async_at_started(self.hass, self._on_started),
         ]
+        self._schedule_training_hide()
 
     @callback
     def async_stop(self) -> None:
         while self._unsubs:
             self._unsubs.pop()()
+        if self._hide_training:
+            self._hide_training()
+            self._hide_training = None
 
     async def async_flush(self) -> None:
         await self._store.async_save(self._data())
@@ -506,6 +550,7 @@ class Controller:
             training["reason"] = reason
         self.mode = training.get("prev_mode", MODE_MAX)
         self._sample = None
+        self._schedule_training_hide()
         _LOGGER.info("Training %s (%s); back to %s", phase, reason, self.mode)
 
     # ---- state machine -------------------------------------------------------------------

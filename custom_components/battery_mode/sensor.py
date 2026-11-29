@@ -96,7 +96,7 @@ class TrainingSensor(BatteryModeEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        return self.controller.training.get("phase", "idle")
+        return self.controller.training_phase
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

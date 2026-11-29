@@ -15,8 +15,8 @@ CONF_GRID_ENTITY: Final = "grid_entity"  # binary_sensor, on while the flat runs
 CONF_RESERVE: Final = "reserve"  # %, kept in the day in the night mode
 CONF_NIGHT_START: Final = "night_start"  # "HH:MM"
 CONF_NIGHT_END: Final = "night_end"
-CONF_NORMAL_CURRENT: Final = "normal_current"  # A, grid charging in the Максимум mode
-CONF_FAST_CURRENT: Final = "fast_current"  # A, night / charge now / training charge
+CONF_NORMAL_POWER: Final = "normal_power"  # W, grid charging in the Максимум mode
+CONF_FAST_POWER: Final = "fast_power"  # W, night / charge now / training charge
 CONF_PEAK_LIMIT: Final = "peak_limit"  # W, Deye grid peak shaving
 CONF_FLOOR: Final = "floor"  # %, training: discharge down to this
 CONF_FULL_SOC: Final = "full_soc"  # %, "full" = at least this ...
@@ -27,8 +27,8 @@ DEFAULTS: Final = {
     CONF_RESERVE: 30,
     CONF_NIGHT_START: "23:00",
     CONF_NIGHT_END: "07:00",
-    CONF_NORMAL_CURRENT: 40,
-    CONF_FAST_CURRENT: 60,
+    CONF_NORMAL_POWER: 2050,  # ≈ 40 A
+    CONF_FAST_POWER: 3050,  # ≈ 60 A
     CONF_PEAK_LIMIT: 5000,
     CONF_FLOOR: 5,
     CONF_FULL_SOC: 99,  # Deye sits at 99 % on float for days
@@ -74,7 +74,31 @@ STALL_MINUTES: Final = 5
 # The original shutdown SOC comes back once the battery is this far above it
 RESTORE_SHUTDOWN_MARGIN: Final = 5  # %
 
+# Deye limits the charge current on the battery side; a power is turned into a current once, at the
+# nominal voltage (16S LFP), so a voltage change doesn't cost a register write. Near full (~55 V) the
+# real power is ~7 % above the set one.
+NOMINAL_VOLTAGE: Final = 51.2  # V
+POWER_MIN: Final = 500  # W
+POWER_MAX: Final = 6000  # W, the inverter's rating
+POWER_STEP: Final = 50  # W
+# Options before 0.2.0 (minor version 1) held currents
+OLD_NORMAL_CURRENT: Final = "normal_current"
+OLD_FAST_CURRENT: Final = "fast_current"
+
+# A finished training shows as done / aborted this long, then as idle (the result stays in the attributes)
+TRAINING_SHOW_HOURS: Final = 12
+
 SLOT_POWER: Final = 6000  # W, max battery power in every TOU slot
 CLOCK_MAX_DRIFT: Final = 60  # s
 
 STORAGE_VERSION: Final = 1
+
+
+def power_to_current(power: float) -> int:
+    """W → A at the nominal battery voltage, whole amperes (Deye's unit)."""
+    return round(power / NOMINAL_VOLTAGE)
+
+
+def current_to_power(current: float) -> int:
+    """A → W, rounded to the power step (the 0.2.0 migration)."""
+    return round(current * NOMINAL_VOLTAGE / POWER_STEP) * POWER_STEP
